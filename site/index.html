@@ -33,125 +33,189 @@
   <link rel="stylesheet" href="css/app.css?v=__V__" />
 </head>
 <body>
-  <!-- Pantalla de carga (Halloween): imagen + movimiento. Va en línea para
-       pintarse antes que el resto; app.js la cierra con crSplashDone(). -->
+  <!-- Pantalla de carga de temporada (imágenes del usuario "Navidad y Año
+       Nuevo 2027 Neón"): Navidad hasta el 26-dic, Feliz 2027 hasta el 7-ene
+       (12:00 a. m. Colombia) y luego la normal. Solo se mueven piezas
+       encima de la imagen (nunca se deforma). app.js la cierra con
+       crSplashDone(). -->
   <style>
-    #splash { position: fixed; inset: 0; z-index: 9999; background: #070c1c; overflow: hidden; transition: opacity .7s ease, visibility .7s; }
+    #splash { position: fixed; inset: 0; z-index: 9999; background: #07041a; overflow: hidden; transition: opacity .7s ease, visibility .7s; }
     #splash.out { opacity: 0; visibility: hidden; }
+    #splash .sp-blur { position: absolute; inset: -60px; background: center/cover; filter: blur(30px) brightness(.45) saturate(1.2); }
+    #splash .sp-stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 47.27vh); aspect-ratio: 572 / 1210; transform: translate(-50%, -50%); overflow: hidden; }
+    @media (min-aspect-ratio: 572/1210) { #splash .sp-stage { width: 47.27vh; } }
+    #splash .sp-zoom { position: absolute; inset: 0; animation: sp-zoom 10s ease-in-out infinite alternate; transform-origin: 50% 40%; }
+    #splash .sp-img { position: absolute; inset: 0; background: center/100% 100%; }
+    #splash.nav .sp-img, #splash.nav .sp-blur { background-image: url(img/splash-nav.webp); }
+    #splash.fin .sp-img, #splash.fin .sp-blur { background-image: url(img/splash-fin.webp); }
+    #splash .shine { position: absolute; inset: 0; background: linear-gradient(112deg, transparent 44%, rgba(255,255,255,.95) 50%, transparent 56%) no-repeat; background-size: 280% 100%; animation: sp-shine2 3.2s ease-in-out infinite; }
+    #splash.nav .shine { -webkit-mask: url(img/splash-nav-brillo.webp) center/100% 100%; mask: url(img/splash-nav-brillo.webp) center/100% 100%; }
+    #splash.fin .shine { -webkit-mask: url(img/splash-fin-brillo.webp) center/100% 100%; mask: url(img/splash-fin-brillo.webp) center/100% 100%; }
+    #splash .ring { position: absolute; aspect-ratio: 1; mix-blend-mode: screen; }
+    #splash .ring svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    #splash .ring .gira { transform-origin: 50% 50%; animation: sp-spin0 1.6s cubic-bezier(.5,.15,.5,.85) infinite; }
+    #splash .ring .halo { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, transparent 58%, rgba(190,60,255,.55) 66%, transparent 75%); animation: sp-pulse 2.2s ease-in-out infinite; }
+    #splash.fin .ring .halo { background: radial-gradient(circle, transparent 58%, rgba(255,190,80,.5) 66%, transparent 75%); }
+    #splash .tw { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); background: radial-gradient(circle, #fff 5%, rgba(255,235,190,.9) 14%, rgba(255,200,120,.25) 38%, transparent 68%); mix-blend-mode: screen; animation: sp-tw var(--d, 2s) ease-in-out var(--w, 0s) infinite; }
+    #splash .tw::after { content: ''; position: absolute; inset: -60%; background: conic-gradient(from 0deg, transparent 0 9%, rgba(255,255,255,.8) 12.5%, transparent 16% 34%, rgba(255,255,255,.8) 37.5%, transparent 41% 59%, rgba(255,255,255,.8) 62.5%, transparent 66% 84%, rgba(255,255,255,.8) 87.5%, transparent 91%); -webkit-mask-image: radial-gradient(circle, #000 6%, transparent 60%); mask-image: radial-gradient(circle, #000 6%, transparent 60%); }
+    #splash .win { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,200,100,.7), rgba(255,140,40,.2) 45%, transparent 70%); mix-blend-mode: screen; animation: sp-flick 1.7s infinite; }
+    #splash .fwg { position: absolute; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(255,240,220,.55), rgba(255,170,255,.18) 40%, transparent 68%); mix-blend-mode: screen; animation: sp-fwg var(--d, 2.6s) ease-out var(--w, 0s) infinite; }
+    #splash .agua { position: absolute; left: 0; right: 0; top: 86%; bottom: 0; background: linear-gradient(90deg, transparent 0 20%, rgba(255,170,255,.22) 30%, transparent 40% 60%, rgba(255,200,120,.2) 72%, transparent 82%) 0 0 / 200% 100%; mix-blend-mode: screen; animation: sp-agua 5s linear infinite; -webkit-mask-image: linear-gradient(180deg, #000, transparent); mask-image: linear-gradient(180deg, #000, transparent); }
+    #splash .t-nav, #splash .t-fin { display: none; }
+    #splash.nav .t-nav, #splash.fin .t-fin { display: block; }
+    #splash .bar { position: absolute; border-radius: 99px; background: linear-gradient(180deg, #05020f, #120728); box-shadow: inset 0 2px 4px rgba(0,0,0,.9); overflow: hidden; }
+    #splash .bar i { position: absolute; left: 1.2%; top: 18%; bottom: 18%; width: calc(var(--p, 8%) * .976); border-radius: inherit; background: linear-gradient(180deg, #ff9bff 0%, #f13cf0 38%, #c013d8 75%, #8a07b0 100%); box-shadow: 0 0 10px 2px rgba(240,60,240,.85), 0 0 22px 4px rgba(200,40,255,.5); transition: width .5s ease-out; }
+    #splash.fin .bar i { background: linear-gradient(180deg, #ffb8ff 0%, #ee44f2 38%, #b61ae0 75%, #7a10b8 100%); }
+    #splash .bar i::after { content: ''; position: absolute; left: 4%; right: 4%; top: 14%; height: 34%; border-radius: inherit; background: rgba(255,255,255,.55); }
+    #splash .bar i::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, transparent, rgba(255,255,255,.6), transparent) no-repeat; background-size: 35% 100%; animation: sp-shine 1.3s linear infinite; }
+    #splash canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    #splash .sp-foot { display: none; }
+    /* normal (después de la temporada): degradado negro y rojo con CARGANDO y barra */
     #splash.normal { background: radial-gradient(ellipse 120% 75% at 50% 100%, #c40d12 0%, #6d0509 38%, #1c0204 72%, #050304 100%); }
-    #splash.normal .sp-blur, #splash.normal .sp-stage, #splash.normal .fl { display: none; }
-    #splash.normal .sp-foot { top: 50%; bottom: auto; width: min(70vw, 340px); transform: translate(-50%, -50%); }
-    #splash.normal .sp-load { font-size: clamp(38px, 7vh, 58px); }
-    #splash .sp-blur { position: absolute; inset: -60px; background: url(img/splash.webp) center/cover; filter: blur(30px) brightness(.4) saturate(1.2); }
-    #splash .sp-stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 49.7vh); aspect-ratio: 1233 / 2480; transform: translate(-50%, -50%); overflow: hidden; }
-    @media (min-aspect-ratio: 1233/2480) { #splash .sp-stage { width: 49.7vh; } }
-    #splash .sp-zoom { position: absolute; inset: 0; animation: sp-zoom 9s ease-in-out infinite alternate; transform-origin: 50% 55%; }
-    #splash .sp-img { position: absolute; inset: 0; width: 100%; height: 100%; }
-    #splash .sp-img { background: url(img/splash.webp) center/100% 100%; }
-    #splash .pz { position: absolute; display: block; }
-    #splash .pelota { animation: sp-bote .62s cubic-bezier(.25,.7,.55,1) infinite alternate; }
-    #splash .esfera { animation: sp-flota 1.7s ease-in-out infinite alternate; }
-    #splash .muneco { transform-origin: 50% 100%; animation: sp-mece 1.5s ease-in-out infinite alternate; }
-    #splash .reno { transform-origin: 40% 100%; animation: sp-reno 3.4s ease-in-out infinite; }
-    #splash .glow { position: absolute; border-radius: 50%; mix-blend-mode: screen; pointer-events: none; transform: translate(-50%, -50%); }
-    #splash .moon { left: 73%; top: 53.6%; width: 78%; aspect-ratio: 1; background: radial-gradient(circle, rgba(150,195,255,0) 44%, rgba(150,195,255,.38) 50%, rgba(120,170,255,.12) 60%, transparent 70%); animation: sp-pulse 4s ease-in-out infinite; }
-    #splash .orb { left: 20.1%; top: 54%; width: 27%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255,50,30,.1) 30%, rgba(255,40,20,.8) 48%, rgba(255,30,10,.2) 60%, transparent 72%); animation: sp-pulse 1.8s ease-in-out infinite; }
-    #splash .tw { width: 3.8%; aspect-ratio: 1; background: radial-gradient(circle, #fff 4%, rgba(255,215,130,.9) 16%, rgba(255,170,60,.3) 42%, transparent 70%); animation: sp-tw var(--d, 2s) ease-in-out var(--w, 0s) infinite; }
-    #splash .star { left: 14.2%; top: 47.4%; width: 18%; aspect-ratio: 1; background: conic-gradient(from 0deg, transparent 0 7%, rgba(255,226,140,.85) 12.5%, transparent 18% 32%, rgba(255,226,140,.85) 37.5%, transparent 43% 57%, rgba(255,226,140,.85) 62.5%, transparent 68% 82%, rgba(255,226,140,.85) 87.5%, transparent 93%); -webkit-mask-image: radial-gradient(circle, #000 8%, transparent 68%); mask-image: radial-gradient(circle, #000 8%, transparent 68%); animation: sp-spin 6s linear infinite; }
-    #splash .win { width: 7%; aspect-ratio: 1; background: radial-gradient(circle, rgba(255,190,90,.75), rgba(255,130,30,.2) 45%, transparent 70%); animation: sp-flick 1.7s infinite; }
-    #splash .txt { position: absolute; left: 18.98%; top: 12.1%; width: 62%; aspect-ratio: 620 / 703; animation: sp-float 3.4s ease-in-out infinite alternate; }
-    #splash .txt img { display: block; width: 100%; height: 100%; }
-    #splash .shine { position: absolute; inset: 0; background: linear-gradient(112deg, transparent 44%, rgba(255,255,255,.98) 50%, transparent 56%) no-repeat; background-size: 280% 100%; -webkit-mask: url(img/splash-brillo.webp) center/100% 100%; mask: url(img/splash-brillo.webp) center/100% 100%; animation: sp-shine2 3s ease-in-out infinite; }
-    #splash .spark { position: absolute; left: var(--x); top: 58.2%; width: .8%; aspect-ratio: 1; border-radius: 50%; background: #ffb060; box-shadow: 0 0 6px 2px rgba(255,70,20,.85); opacity: 0; animation: sp-spark var(--d, 2.2s) ease-out var(--w, 0s) infinite; }
-    #splash .trn { position: absolute; left: 0; top: 0; width: 42%; opacity: 0; animation: sp-trn 5.5s linear infinite; filter: drop-shadow(0 0 3px rgba(190,220,255,.6)); }
-    #splash .fl { position: absolute; top: -3vh; left: var(--x); width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: var(--o); animation: sp-snow var(--d) linear var(--w) infinite; will-change: transform; }
-    #splash .sp-foot { position: absolute; left: 50%; bottom: max(2.4vh, 12px); width: min(78vw, 420px); transform: translateX(-50%); text-align: center; z-index: 2; }
-    #splash .sp-load { font: 600 clamp(24px, 3.7vh, 36px)/1 Teko, Impact, sans-serif; letter-spacing: .06em; transform: skewX(-11deg); color: #f4f4f5; text-shadow: 0 2px 8px #000, 0 0 16px #000; }
-    #splash .bar { position: relative; width: 100%; height: 8px; margin-top: 6px; border-radius: 99px; background: #3a3a3c; overflow: hidden; box-shadow: 0 0 8px #000; }
-    #splash .bar i { position: absolute; inset: 0; width: var(--p, 8%); border-radius: inherit; background: linear-gradient(90deg, #8a0000, #ff1717 70%, #ff8a6a); box-shadow: 0 0 10px 2px rgba(255,23,23,.7); transition: width .5s ease-out; }
-    #splash .bar i::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: sp-shine 1.2s linear infinite; }
-    @keyframes sp-float { from { transform: translateY(-1.3%); } to { transform: translateY(1.3%); } }
-    @keyframes sp-bote { from { transform: translateY(0) scale(1.05, .95); } 18% { transform: translateY(-12%) scale(1); } to { transform: translateY(-110%) scale(1); } }
-    @keyframes sp-flota { from { transform: translateY(2%); } to { transform: translateY(-12%); } }
-    @keyframes sp-mece { from { transform: rotate(-3.5deg); } to { transform: rotate(3.5deg); } }
-    @keyframes sp-reno { 0%, 30%, 100% { transform: rotate(0); } 42% { transform: rotate(-5deg); } 54% { transform: rotate(1.5deg); } 66% { transform: rotate(-4deg); } 80% { transform: rotate(0); } }
-    @keyframes sp-zoom { from { transform: scale(1); } to { transform: scale(1.03); } }
-    @keyframes sp-pulse { 0%, 100% { opacity: .45; } 50% { opacity: 1; } }
-    @keyframes sp-tw { 0%, 100% { opacity: .12; transform: translate(-50%, -50%) scale(.6); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } }
-    @keyframes sp-spin { from { transform: translate(-50%, -50%) rotate(0); } to { transform: translate(-50%, -50%) rotate(360deg); } }
-    @keyframes sp-flick { 0%, 100% { opacity: .85; } 22% { opacity: .5; } 48% { opacity: 1; } 70% { opacity: .62; } }
+    #splash.normal .sp-blur, #splash.normal .sp-stage, #splash.normal canvas { display: none; }
+    #splash.normal .sp-foot { display: block; position: absolute; left: 50%; top: 50%; width: min(70vw, 340px); transform: translate(-50%, -50%); text-align: center; }
+    #splash .sp-load { font: 600 clamp(38px, 7vh, 58px)/1 Teko, Impact, sans-serif; letter-spacing: .06em; transform: skewX(-11deg); color: #f4f4f5; text-shadow: 0 2px 8px #000, 0 0 16px #000; }
+    #splash .nbar { position: relative; width: 100%; height: 8px; margin-top: 6px; border-radius: 99px; background: #3a3a3c; overflow: hidden; box-shadow: 0 0 8px #000; }
+    #splash .nbar i { position: absolute; inset: 0; width: var(--p, 8%); border-radius: inherit; background: linear-gradient(90deg, #8a0000, #ff1717 70%, #ff8a6a); box-shadow: 0 0 10px 2px rgba(255,23,23,.7); transition: width .5s ease-out; }
+    #splash.nav .ring { left: 23.85%; top: 11.93%; width: 64.20%; }
+    #splash.nav .bar { left: 15.56%; top: 88.43%; width: 70.80%; height: 2.23%; }
+    #splash.fin .ring { left: 19.89%; top: 11.78%; width: 63.00%; }
+    #splash.fin .bar { left: 18.06%; top: 88.76%; width: 64.76%; height: 1.90%; }
+    @keyframes sp-zoom { from { transform: scale(1); } to { transform: scale(1.035); } }
+    @keyframes sp-spin0 { to { transform: rotate(360deg); } }
+    @keyframes sp-pulse { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+    @keyframes sp-tw { 0%, 100% { opacity: .1; transform: translate(-50%, -50%) scale(.5) rotate(0deg); } 50% { opacity: 1; transform: translate(-50%, -50%) scale(1.15) rotate(45deg); } }
+    @keyframes sp-flick { 0%, 100% { opacity: .85; } 22% { opacity: .45; } 48% { opacity: 1; } 70% { opacity: .6; } }
+    @keyframes sp-fwg { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.6); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -50%) scale(1.25); } }
+    @keyframes sp-agua { to { background-position: -200% 0; } }
     @keyframes sp-shine2 { 0%, 12% { background-position: 130% 0; } 72%, 100% { background-position: -40% 0; } }
-    @keyframes sp-spark { 0% { opacity: 0; transform: translate(0, 0) scale(1); } 12% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 10px), -22vmin) scale(.25); } }
-    @keyframes sp-trn { 0% { opacity: 0; transform: translate(95%, 450%) rotate(0deg); } 8% { opacity: 1; } 25% { transform: translate(120%, 425%) rotate(-2deg); } 50% { transform: translate(150%, 435%) rotate(2deg); } 75% { transform: translate(185%, 400%) rotate(-2deg); } 92% { opacity: 1; } 100% { opacity: 0; transform: translate(245%, 385%) rotate(0deg); } }
-    @keyframes sp-snow { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(var(--dx), 108vh, 0); } }
     @keyframes sp-shine { from { background-position: -40% 0; } to { background-position: 140% 0; } }
-    @media (prefers-reduced-motion: reduce) { #splash *, #splash *::after { animation: none !important; } }
+    @media (prefers-reduced-motion: reduce) { #splash *, #splash *::after, #splash *::before { animation: none !important; } }
   </style>
-  <div id="splash" role="status" aria-label="Cargando">
-    <script>if (Date.now() >= Date.parse('2027-01-07T05:00:00Z')) document.getElementById('splash').className = 'normal'; // fin de la Navidad: 7 de enero, 12:00 a. m. en Colombia</script>
+  <div id="splash" class="nav" role="status" aria-label="Cargando">
+    <script>(function () { var n = Date.now(), s = document.getElementById('splash'), f = /[?&#]splash=(nav|fin|normal)/.exec(location.href);
+      // hora de Colombia: 26-dic y 7-ene a las 12:00 a. m. = 05:00 UTC
+      s.className = f ? f[1] : n < Date.parse('2026-12-26T05:00:00Z') ? 'nav' : n < Date.parse('2027-01-07T05:00:00Z') ? 'fin' : 'normal'; })();</script>
     <div class="sp-blur"></div>
     <div class="sp-stage"><div class="sp-zoom">
       <div class="sp-img"></div>
-      <img class="pz pelota" src="img/splash-pelota.webp" alt="" style="left:7.06%;top:83.95%;width:11.03%">
-      <img class="pz esfera" src="img/splash-esfera.webp" alt="" style="left:12.65%;top:50.32%;width:14.92%">
-      <img class="pz muneco" src="img/splash-muneco.webp" alt="" style="left:65.86%;top:70.97%;width:24.33%">
-      <img class="pz reno" src="img/splash-reno.webp" alt="" style="left:87.43%;top:71.57%;width:12.57%">
-      <i class="glow moon"></i>
-      <i class="glow orb"></i>
-      <i class="glow star"></i>
-      <i class="glow win" style="left:98.4%;top:72.9%"></i>
-      <i class="glow win" style="left:92%;top:74.6%;width:5%;animation-delay:-.7s"></i>
-      <i class="glow tw" style="left:8%;top:51.6%;--d:1.5s"></i>
-      <i class="glow tw" style="left:11.2%;top:56%;--d:1.9s;--w:-.5s"></i>
-      <i class="glow tw" style="left:6.2%;top:55.2%;--d:1.6s;--w:-1.2s"></i>
-      <i class="glow tw" style="left:2.8%;top:58.4%;--d:2.1s;--w:-.2s"></i>
-      <i class="glow tw" style="left:9.1%;top:60.7%;--d:1.4s;--w:-.9s"></i>
-      <i class="glow tw" style="left:4.8%;top:62.6%;--d:2s;--w:-1.6s"></i>
-      <i class="glow tw" style="left:1.6%;top:64.7%;--d:1.6s;--w:-.4s"></i>
-      <i class="glow tw" style="left:3%;top:66.5%;--d:1.8s;--w:-1.1s"></i>
-      <i class="glow tw" style="left:37.6%;top:47.1%;--d:1.4s;--w:-.3s;width:2.4%"></i>
-      <i class="glow tw" style="left:33.4%;top:48.4%;--d:1.8s;--w:-1s;width:2.4%"></i>
-      <i class="glow tw" style="left:92%;top:89.7%;--d:2s;--w:-.8s"></i>
-      <i class="glow tw" style="left:4%;top:82%;--d:1.7s;--w:-1.4s"></i>
-      <div class="txt"><img src="img/splash-texto.webp" alt=""><div class="shine"></div></div>
-      <i class="spark" style="--x:16%;--d:2s;--dx:-14px"></i>
-      <i class="spark" style="--x:19%;--d:2.5s;--w:.5s;--dx:10px"></i>
-      <i class="spark" style="--x:21%;--d:2.2s;--w:1.1s;--dx:-6px"></i>
-      <i class="spark" style="--x:24%;--d:2.6s;--w:1.6s;--dx:16px"></i>
-      <img class="trn" src="img/splash-trineo.webp" alt="">
-    </div></div>
-    <div class="sp-foot">
-      <div class="sp-load">CARGANDO...</div>
+      <div class="shine"></div>
+      <div class="ring"><div class="halo"></div><svg viewBox="0 0 100 100"><defs>
+        <linearGradient id="sp-ga" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#d94bff" stop-opacity="0"/><stop offset="1" stop-color="#ff9cff"/></linearGradient></defs>
+        <g class="gira"><circle cx="50" cy="50" r="46.3" fill="none" stroke="url(#sp-ga)" stroke-width="3" stroke-linecap="round" stroke-dasharray="80 211" style="filter:drop-shadow(0 0 3px #e040ff) drop-shadow(0 0 8px #b020ff)"/><circle cx="96.3" cy="50" r="2.1" fill="#fff" style="filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 6px #ff9cff)"/></g><g class="gira" style="animation-duration:2.4s;animation-direction:reverse"><circle cx="50" cy="50" r="46.3" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="1.4" stroke-linecap="round" stroke-dasharray="26 265" style="filter:drop-shadow(0 0 4px #e9a0ff)"/></g></svg></div>
+        <i class="tw t-nav" style="left:89.34%;top:6.78%;width:4.09%;--d:2.2s;--w:0s"></i>
+        <i class="tw t-nav" style="left:87.41%;top:14.05%;width:1.18%;--d:1.6s;--w:0.3s"></i>
+        <i class="tw t-nav" style="left:92.66%;top:17.77%;width:1.18%;--d:1.9s;--w:0.9s"></i>
+        <i class="tw t-nav" style="left:83.92%;top:20.66%;width:1.09%;--d:1.4s;--w:0.5s"></i>
+        <i class="tw t-nav" style="left:95.28%;top:21.90%;width:1.18%;--d:2.1s;--w:1.2s"></i>
+        <i class="tw t-nav" style="left:88.29%;top:24.79%;width:1.18%;--d:1.7s;--w:0.2s"></i>
+        <i class="tw t-nav" style="left:82.17%;top:27.69%;width:1.09%;--d:1.5s;--w:0.8s"></i>
+        <i class="tw t-nav" style="left:94.41%;top:28.51%;width:1.18%;--d:1.8s;--w:1.4s"></i>
+        <i class="tw t-nav" style="left:87.41%;top:32.23%;width:1.18%;--d:1.6s;--w:0.6s"></i>
+        <i class="tw t-nav" style="left:97.03%;top:33.88%;width:1.09%;--d:2.0s;--w:1.1s"></i>
+        <i class="tw t-nav" style="left:83.92%;top:35.54%;width:1.18%;--d:1.7s;--w:0.4s"></i>
+        <i class="tw t-nav" style="left:78.67%;top:96.03%;width:1.82%;--d:2.6s;--w:0.7s"></i>
+        <i class="tw t-nav" style="left:95.28%;top:93.55%;width:1.82%;--d:3.1s;--w:1.9s"></i>
+        <i class="tw t-nav" style="left:13.64%;top:7.27%;width:2.05%;--d:3.4s;--w:1.0s"></i>
+        <i class="win t-nav" style="left:8.74%;top:34.21%;width:4.72%"></i>
+        <i class="win t-nav" style="left:2.62%;top:41.07%;width:4.72%"></i>
+        <i class="win t-nav" style="left:10.49%;top:41.07%;width:4.72%"></i>
+        <i class="win t-nav" style="left:16.08%;top:41.07%;width:4.72%"></i>
+        <i class="tw t-fin" style="left:51.39%;top:6.12%;width:2.71%;--d:2.0s;--w:0s"></i>
+        <i class="tw t-fin" style="left:40.62%;top:8.60%;width:1.58%;--d:2.4s;--w:0.7s"></i>
+        <i class="tw t-fin" style="left:62.33%;top:8.60%;width:1.58%;--d:2.6s;--w:1.3s"></i>
+        <i class="tw t-fin" style="left:89.58%;top:39.01%;width:2.26%;--d:2.2s;--w:0.4s"></i>
+        <i class="tw t-fin" style="left:90.45%;top:63.14%;width:2.26%;--d:2.8s;--w:1.5s"></i>
+        <i class="tw t-fin" style="left:5.21%;top:72.73%;width:0.90%;--d:1.6s;--w:0.2s"></i>
+        <i class="tw t-fin" style="left:10.42%;top:77.69%;width:0.90%;--d:2.1s;--w:0.9s"></i>
+        <i class="tw t-fin" style="left:16.49%;top:79.34%;width:0.90%;--d:1.7s;--w:0.5s"></i>
+        <i class="tw t-fin" style="left:22.57%;top:81.82%;width:0.90%;--d:2.3s;--w:1.2s"></i>
+        <i class="tw t-fin" style="left:78.12%;top:80.99%;width:0.90%;--d:1.9s;--w:0.3s"></i>
+        <i class="tw t-fin" style="left:90.28%;top:72.73%;width:0.90%;--d:1.5s;--w:1.0s"></i>
+        <i class="tw t-fin" style="left:94.62%;top:76.86%;width:0.90%;--d:2.2s;--w:0.6s"></i>
+        <i class="tw t-fin" style="left:97.22%;top:71.07%;width:0.90%;--d:1.8s;--w:1.4s"></i>
+        <i class="tw t-fin" style="left:72.92%;top:82.64%;width:0.90%;--d:2.0s;--w:0.8s"></i>
+        <i class="tw t-fin" style="left:31.25%;top:83.47%;width:0.90%;--d:1.6s;--w:0.1s"></i>
+        <i class="tw t-fin" style="left:43.40%;top:82.64%;width:0.90%;--d:2.4s;--w:1.7s"></i>
+        <i class="fwg t-fin" style="left:20.14%;top:11.32%;width:31.94%;--d:2.6s;--w:0s"></i>
+        <i class="fwg t-fin" style="left:82.64%;top:8.43%;width:31.94%;--d:3.1s;--w:0.9s"></i>
+        <i class="fwg t-fin" style="left:10.59%;top:29.92%;width:20.83%;--d:2.4s;--w:1.6s"></i>
+        <i class="fwg t-fin" style="left:89.58%;top:25.79%;width:22.22%;--d:2.9s;--w:0.5s"></i>
+      <i class="agua t-fin"></i>
       <div class="bar"><i id="splash-bar"></i></div>
-    </div>
+    </div></div>
+    <canvas></canvas>
+    <div class="sp-foot"><div class="sp-load">CARGANDO...</div><div class="nbar"><i id="splash-nbar"></i></div></div>
   </div>
   <script>
     // La barra avanza sola hasta ~90% mientras carga; crSplashDone() la
     // llena y cierra la pantalla (se ve al menos 1.8 s). Si algo falla, se
-    // cierra sola a los 12 s.
+    // cierra sola a los 12 s. Nieve (Navidad) o fuegos artificiales (2027)
+    // en un lienzo que se detiene al cerrar.
     (function () {
-      var t0 = Date.now(), p = 8, closed = false;
-      var bar = document.getElementById('splash-bar');
-      var sp = document.getElementById('splash'), nf = innerWidth < 700 ? 34 : 60;
-      for (var f = 0; f < nf; f++) {
-        var fl = document.createElement('i'), z = Math.random(); fl.className = 'fl';
-        fl.style.cssText = '--x:' + Math.random() * 100 + '%;--s:' + (2 + z * 4) + 'px;--o:' + (.35 + z * .6) + ';--d:' + (9 - z * 4.5) + 's;--w:-' + Math.random() * 9 + 's;--dx:' + (Math.random() * 60 - 30) + 'px';
-        sp.appendChild(fl);
+      var t0 = Date.now(), p = 8, closed = false, vivo = true;
+      var sp = document.getElementById('splash'), modo = sp.className;
+      var bars = [document.getElementById('splash-bar'), document.getElementById('splash-nbar')];
+      function pinta() { bars.forEach(function (b) { b.style.setProperty('--p', p + '%'); }); }
+      pinta();
+      var tick = setInterval(function () { p += (90 - p) * 0.08; pinta(); }, 200);
+      function R(a, b) { return a + Math.random() * (b - a); }
+      if (modo !== 'normal' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        var cv = sp.querySelector('canvas'), W = innerWidth, H = innerHeight, dp = Math.min(2, devicePixelRatio || 1);
+        cv.width = W * dp; cv.height = H * dp; var x = cv.getContext('2d'); x.scale(dp, dp);
+        var k = Math.max(.6, Math.min(1.6, W * H / 380000)), cuadro;
+        if (modo === 'nav') {
+          var copos = [];
+          var copo = function (z) { return { x: R(0, W), y: R(-H, H), z: z, r: z === 2 ? R(4, 7) : z === 1 ? R(1.5, 2.8) : R(.6, 1.3), v: z === 2 ? R(1.3, 2) : z === 1 ? R(.6, 1.1) : R(.25, .5), f: R(0, 6.28), a: z === 2 ? R(.35, .6) : R(.5, .95) }; };
+          for (var i = 0; i < 60 * k; i++) copos.push(copo(0));
+          for (i = 0; i < 40 * k; i++) copos.push(copo(1));
+          for (i = 0; i < 6 * k; i++) copos.push(copo(2));
+          cuadro = function () {
+            x.clearRect(0, 0, W, H);
+            copos.forEach(function (c) { c.f += .012; c.y += c.v; c.x += Math.sin(c.f) * (c.z + 1) * .35 + .15;
+              if (c.y > H + 10) { c.y = -10; c.x = R(0, W); } if (c.x > W + 10) c.x = -10;
+              var g = x.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.r);
+              g.addColorStop(0, 'rgba(255,255,255,' + c.a + ')'); g.addColorStop(c.z === 2 ? .35 : .55, 'rgba(240,235,255,' + c.a * .6 + ')'); g.addColorStop(1, 'rgba(255,255,255,0)');
+              x.fillStyle = g; x.beginPath(); x.arc(c.x, c.y, c.r, 0, 6.28); x.fill(); });
+          };
+        } else {
+          var st = sp.querySelector('.sp-stage').getBoundingClientRect();
+          var cohetes = [], part = [], next = 0, cols = [[255, 205, 90], [255, 90, 220], [255, 255, 255], [150, 120, 255], [200, 80, 255], [255, 160, 60]];
+          var lanzar = function () { var zona = R(.05, .3);
+            cohetes.push({ x: st.left + st.width * R(.1, .9), tx: st.left + st.width * R(.08, .92), y: H + 5, ty: st.top + st.height * zona, vy: -R(7, 9) * Math.max(1, H / 720), c: cols[(Math.random() * cols.length) | 0], h: [] }); };
+          var estallar = function (q) { var n = R(60, 95) | 0, fu = R(2.2, 3.2) * Math.max(1, Math.min(W, H) / 420), c2 = Math.random() < .4 ? cols[(Math.random() * cols.length) | 0] : q.c;
+            for (var m = 0; m < n; m++) { var an = 6.283 * m / n + R(-.05, .05), s2 = fu * R(.75, 1);
+              part.push({ x: q.x, y: q.y, vx: Math.cos(an) * s2, vy: Math.sin(an) * s2, v: 1, d: R(.011, .017), c: m % 3 ? q.c : c2, tw: Math.random() < .3 }); }
+            part.push({ x: q.x, y: q.y, flash: 1 }); };
+          cuadro = function (ts) {
+            x.clearRect(0, 0, W, H); x.globalCompositeOperation = 'lighter';
+            if (!next || ts > next) { lanzar(); next = (ts || 0) + R(700, 1500); }
+            cohetes = cohetes.filter(function (q) { q.h.push([q.x, q.y]); if (q.h.length > 9) q.h.shift();
+              q.y += q.vy; q.x += (q.tx - q.x) * .03; q.vy *= .985;
+              x.strokeStyle = 'rgba(255,220,160,.7)'; x.lineWidth = 1.6; x.beginPath(); x.moveTo(q.h[0][0], q.h[0][1]); x.lineTo(q.x, q.y); x.stroke();
+              if (q.y <= q.ty || q.vy > -1.2) { estallar(q); return false; } return true; });
+            part = part.filter(function (q) {
+              if (q.flash) { var g = x.createRadialGradient(q.x, q.y, 0, q.x, q.y, 60); g.addColorStop(0, 'rgba(255,240,210,' + q.flash * .4 + ')'); g.addColorStop(1, 'rgba(255,200,120,0)');
+                x.fillStyle = g; x.beginPath(); x.arc(q.x, q.y, 60, 0, 6.28); x.fill(); q.flash -= .08; return q.flash > 0; }
+              q.vx *= .975; q.vy = q.vy * .975 + .035; q.x += q.vx; q.y += q.vy; q.v -= q.d;
+              var a = q.v * (q.tw ? (Math.random() < .5 ? 1 : .25) : 1); if (a <= 0) return false;
+              x.strokeStyle = 'rgba(' + q.c[0] + ',' + q.c[1] + ',' + q.c[2] + ',' + a + ')'; x.lineWidth = 1.7;
+              x.beginPath(); x.moveTo(q.x - q.vx * 3, q.y - q.vy * 3); x.lineTo(q.x, q.y); x.stroke();
+              return q.v > 0; });
+            x.globalCompositeOperation = 'source-over';
+          };
+        }
+        (function bucle(ts) { if (!vivo) return; cuadro(ts); requestAnimationFrame(bucle); })();
       }
-      var tick = setInterval(function () {
-        p += (90 - p) * 0.08;
-        bar.style.setProperty('--p', p + '%');
-      }, 200);
       window.crSplashDone = function () {
         if (closed) return;
         closed = true;
         setTimeout(function () {
           clearInterval(tick);
-          bar.style.setProperty('--p', '100%');
+          p = 100; pinta();
           setTimeout(function () {
-            var s = document.getElementById('splash');
-            s.classList.add('out');
-            setTimeout(function () { s.remove(); }, 800);
+            sp.classList.add('out');
+            setTimeout(function () { vivo = false; sp.remove(); }, 800);
           }, 500);
         }, Math.max(0, 1800 - (Date.now() - t0)));
       };
